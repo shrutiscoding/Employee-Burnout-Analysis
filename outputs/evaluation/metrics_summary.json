@@ -1,0 +1,73 @@
+{
+  "dataset_file": "2.Dataset_Workforce Wellness Analytics.xlsx",
+  "raw_rows": 22750,
+  "raw_cols": 9,
+  "cleaned_rows": 21626,
+  "dropped_missing_target": 1124,
+  "duplicates_removed": 0,
+  "missing_values_raw": {
+    "Employee ID": 0,
+    "Date of Joining": 0,
+    "Gender": 0,
+    "Company Type": 0,
+    "WFH Setup Available": 0,
+    "Designation": 0,
+    "Resource Allocation": 1381,
+    "Mental Fatigue Score": 2117,
+    "Burn Rate": 1124
+  },
+  "train_rows": 17300,
+  "test_rows": 4326,
+  "features": [
+    "Designation",
+    "Resource Allocation",
+    "Mental Fatigue Score",
+    "Join Month",
+    "Gender",
+    "Company Type",
+    "WFH Setup Available"
+  ],
+  "baseline_cv": {
+    "MAE": 0.16007,
+    "RMSE": 0.19897,
+    "R2": -0.00014
+  },
+  "best_model_name": "Gradient Boosting",
+  "untuned_cv_mae": 0.04756,
+  "tuned_cv_mae": 0.04726,
+  "best_params": {
+    "subsample": 0.9,
+    "n_estimators": 200,
+    "min_samples_split": 5,
+    "min_samples_leaf": 5,
+    "max_depth": 5,
+    "learning_rate": 0.05
+  },
+  "test_metrics": {
+    "MAE": 0.04699,
+    "RMSE": 0.05998,
+    "R2": 0.90554
+  },
+  "top_5_features_permutation": [
+    {
+      "Feature": "Mental Fatigue Score",
+      "Mean_Importance_MAE": 0.11787754483267521
+    },
+    {
+      "Feature": "Resource Allocation",
+      "Mean_Importance_MAE": 0.03482409377339084
+    },
+    {
+      "Feature": "Designation",
+      "Mean_Importance_MAE": 0.010276635868650807
+    },
+    {
+      "Feature": "WFH Setup Available",
+      "Mean_Importance_MAE": 0.0009835793744719346
+    },
+    {
+      "Feature": "Gender",
+      "Mean_Importance_MAE": 0.00017796739501144086
+    }
+  ]
+}

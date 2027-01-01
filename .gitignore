@@ -1,0 +1,42 @@
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary / Office lock files
+~$*.pptx
+~$*.xlsx
+~$*.docx
+*.tmp
+*.log
+
+# Credentials and environment secrets
+.env
+*.env
+*.pem
+*.key
+secrets.*
+
+# Optional: Uncomment if dataset redistribution is restricted
+# dataset/*.xlsx
+# dataset/*.xls
+# dataset/*.csv
+
