@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import logging
 import math
+import os
+import sys
+import traceback
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -13,6 +16,18 @@ import pandas as pd
 
 
 logger = logging.getLogger(__name__)
+
+
+def _get_runtime_versions() -> dict[str, str]:
+    """Safely collect installed ML runtime versions for startup diagnostics."""
+    versions: dict[str, str] = {"python": sys.version.split()[0]}
+    for pkg in ("numpy", "scipy", "sklearn", "joblib", "pandas"):
+        try:
+            mod = __import__(pkg)
+            versions[pkg] = str(getattr(mod, "__version__", "unknown"))
+        except Exception as exc:
+            versions[pkg] = f"unavailable ({type(exc).__name__})"
+    return versions
 
 # Exact input schema verified from models/best_burnout_model.joblib
 EXPECTED_FEATURES: list[str] = [
@@ -59,13 +74,54 @@ class BurnoutModelService:
         self._load_model()
 
     def _load_model(self) -> None:
-        if not self.model_path.exists():
+        resolved_path = self.model_path.resolve(strict=False)
+        env_override = bool(os.environ.get("BURNOUT_MODEL_PATH"))
+        exists = resolved_path.exists()
+        is_file = resolved_path.is_file() if exists else False
+        readable = os.access(resolved_path, os.R_OK) if exists else False
+        size_bytes = resolved_path.stat().st_size if is_file else None
+        versions = _get_runtime_versions()
+
+        # Emit startup diagnostics directly to stderr so Gunicorn/Render captures them
+        logger.info(
+            "Model load diagnostics | path=%s | env_override=%s | exists=%s | "
+            "is_file=%s | readable=%s | size_bytes=%s | versions=%s",
+            resolved_path,
+            env_override,
+            exists,
+            is_file,
+            readable,
+            size_bytes,
+            versions,
+        )
+
+        if not exists or not is_file:
+            self._pipeline = None
             self._load_error = "Trained model file could not be found."
-            logger.error("Model file missing at %s", self.model_path)
+            logger.error(
+                "Model load failed: path does not exist or is not a file (%s)",
+                resolved_path,
+            )
+            print(
+                f"[MODEL_LOAD_ERROR] Model file missing or not a file: {resolved_path}",
+                file=sys.stderr,
+                flush=True,
+            )
+            return
+
+        if not readable:
+            self._pipeline = None
+            self._load_error = "Trained model file is not readable."
+            logger.error("Model load failed: file not readable (%s)", resolved_path)
+            print(
+                f"[MODEL_LOAD_ERROR] Model file is not readable: {resolved_path}",
+                file=sys.stderr,
+                flush=True,
+            )
             return
 
         try:
-            pipeline = joblib.load(self.model_path)
+            pipeline = joblib.load(resolved_path)
             if not hasattr(pipeline, "predict"):
                 raise ModelLoadError("Loaded object does not implement predict().")
 
@@ -79,11 +135,26 @@ class BurnoutModelService:
 
             self._pipeline = pipeline
             self._load_error = None
-            logger.info("Loaded burnout model pipeline from %s", self.model_path.name)
-        except Exception:
+            logger.info("Loaded burnout model pipeline from %s", resolved_path.name)
+        except Exception as exc:
             self._pipeline = None
+            # Keep user-facing error generic; never expose paths or tracebacks in HTTP responses.
             self._load_error = "Failed to load the trained prediction model."
-            logger.exception("Error loading model from %s", self.model_path)
+            tb = traceback.format_exc()
+            logger.exception(
+                "Error loading model from %s | exception_type=%s | message=%s | versions=%s",
+                resolved_path,
+                type(exc).__name__,
+                exc,
+                versions,
+            )
+            print(
+                f"[MODEL_LOAD_ERROR] path={resolved_path} "
+                f"exception_type={type(exc).__name__} message={exc} "
+                f"versions={versions}\n{tb}",
+                file=sys.stderr,
+                flush=True,
+            )
 
     @property
     def is_loaded(self) -> bool:
