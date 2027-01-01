@@ -35,6 +35,13 @@ desktop.ini
 *.key
 secrets.*
 
+# Flask web app runtime artifacts
+webapp/database/*.db
+webapp/database/*.sqlite*
+.pytest_cache/
+htmlcov/
+.coverage
+
 # Optional: Uncomment if dataset redistribution is restricted
 # dataset/*.xlsx
 # dataset/*.xls

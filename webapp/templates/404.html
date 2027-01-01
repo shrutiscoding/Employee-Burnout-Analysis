@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found{% endblock %}
+
+{% block content %}
+<div class="card-panel text-center py-5 my-4">
+  <div class="display-4 fw-bold text-primary mb-2">404</div>
+  <h1 class="h4 fw-bold mb-2">Page Not Found</h1>
+  <p class="text-muted mb-4">The page you requested does not exist or may have been moved.</p>
+  <a href="{{ url_for('index') }}" class="btn btn-primary">Return to Dashboard</a>
+</div>
+{% endblock %}

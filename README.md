@@ -276,3 +276,29 @@ Measured on the untouched test set as the mean increase in **MAE** when each fea
 - **Internship Program:** TIRTC / VOIS
 - **Project Title:** Employee Burnout Analysis and Prediction
 - **GitHub Repository:** (https://github.com/shrutiscoding/Employee-Burnout-Analysis.git)
+
+---
+
+## Flask Web Application
+
+The project now includes a responsive Flask web application inside the [`webapp/`](webapp/) directory that serves the existing trained Gradient Boosting pipeline (`models/best_burnout_model.joblib`) without modifying any original internship deliverable.
+
+### Key Features
+
+- **Dashboard:** Displays dataset summary, selected model, and verified test metrics (`MAE: 0.04699`, `RMSE: 0.05998`, `R²: 0.90554`).
+- **Burn Rate Prediction:** Validated form matching the exact 7-feature pipeline schema (`Designation`, `Resource Allocation`, `Mental Fatigue Score`, `Join Month` from `Date of Joining`, `Gender`, `Company Type`, `WFH Setup Available`).
+- **Analytics & Feature Importance:** Interactive Chart.js visualizations alongside original `outputs/eda/` and `outputs/feature_importance/` plots.
+- **Anonymous Prediction History:** Minimal privacy-preserving SQLite log (timestamp, predicted Burn Rate, and illustrative category only) with a clear-history button.
+- **Well-being Recommendations & About Page:** Supportive, non-punitive HR guidance, methodology, limitations, and ethical considerations.
+
+### How to Launch the Flask App
+
+```bash
+pip install -r webapp/requirements.txt
+cd webapp
+python app.py
+```
+
+Open `http://127.0.0.1:5000` in your browser. See [`webapp/README.md`](webapp/README.md) for full documentation and testing instructions.
+
+- **GitHub Repository:** https://github.com/shrutiscoding/Employee-Burnout-Analysis

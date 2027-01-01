@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Feature Importance{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="page-hero-badge">
+    <i data-lucide="sliders-horizontal" style="width:14px;height:14px;"></i>
+    <span>Model Explainability</span>
+  </div>
+  <h1>Feature Importance Analysis</h1>
+  <p>
+    Measured on the untouched 20% test set using <strong>Permutation Importance</strong>
+    (mean increase in MAE when each feature is randomly shuffled). Results are loaded
+    directly from <code>outputs/feature_importance/</code>.
+  </p>
+</section>
+
+<div class="disclaimer-box mb-4">
+  <strong>Important Interpretation Note:</strong> Feature importance reflects how strongly
+  a feature contributes to <em>predictive accuracy</em> in the trained model. It does
+  <strong>not</strong> establish direct causation.
+</div>
+
+<!-- Horizontal Chart + Top 5 Table -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-7">
+    <div class="card-panel h-100">
+      <div class="card-panel-header">
+        <div>
+          <h2 class="card-panel-title">Top 5 Predictive Features (Permutation Importance)</h2>
+          <p class="card-panel-subtitle">Mean increase in test MAE after shuffling the feature</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="permImportanceChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="card-panel h-100">
+      <div class="card-panel-header">
+        <div>
+          <h2 class="card-panel-title">All Features Ranking</h2>
+          <p class="card-panel-subtitle">Exact values from <code>permutation_importance.csv</code></p>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Feature</th>
+              <th class="text-end">Mean &Delta; MAE</th>
+              <th class="text-end">Std Dev</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in perm_all %}
+              <tr>
+                <td><span class="badge bg-light text-dark border">#{{ item.rank }}</span></td>
+                <td class="fw-medium">{{ item.feature }}</td>
+                <td class="text-end font-monospace">{{ "%.5f"|format(item.mean_importance) }}</td>
+                <td class="text-end font-monospace text-muted">{{ "%.5f"|format(item.std_importance) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Plain-language Explanations -->
+<div class="card-panel mb-4">
+  <h2 class="card-panel-title mb-3">Feature Explanations in Simple Language</h2>
+  <div class="row g-3">
+    {% for item in perm_top5 %}
+      <div class="col-12 col-md-6">
+        <div class="p-3 border rounded-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-semibold text-dark">{{ item.rank }}. {{ item.feature }}</span>
+            <span class="badge bg-light text-dark border font-monospace">&Delta; MAE: {{ "%.5f"|format(item.mean_importance) }}</span>
+          </div>
+          <p class="small text-secondary mb-0">{{ item.explanation }}</p>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Original Plots -->
+<div class="row g-3">
+  <div class="col-12 col-lg-6">
+    <div class="card-panel h-100">
+      <h3 class="card-panel-title mb-2">Permutation Importance Plot (Original Output)</h3>
+      <div class="eda-image-frame">
+        <img
+          src="{{ url_for('serve_output_image', folder='feature_importance', filename='01_permutation_importance.png') }}"
+          alt="Permutation Importance"
+          loading="lazy"
+        />
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-6">
+    <div class="card-panel h-100">
+      <h3 class="card-panel-title mb-2">Native Tree Feature Importance (Original Output)</h3>
+      <div class="eda-image-frame">
+        <img
+          src="{{ url_for('serve_output_image', folder='feature_importance', filename='02_native_feature_importance.png') }}"
+          alt="Native Feature Importance"
+          loading="lazy"
+        />
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const top5 = {{ perm_top5 | tojson }};
+    const canvas = document.getElementById("permImportanceChart");
+    if (!canvas || !top5.length || !window.Chart) return;
+
+    new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: top5.map(i => i.feature),
+        datasets: [{
+          label: "Mean Increase in MAE",
+          data: top5.map(i => i.mean_importance),
+          backgroundColor: ["#2563eb", "#3b82f6", "#60a5fa", "#93c5fd", "#cbd5e1"],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => `Mean Δ MAE: ${ctx.parsed.x.toFixed(5)}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            title: { display: true, text: "Mean Increase in Test MAE" },
+            grid: { color: "#e2e8f0" }
+          },
+          y: { grid: { display: false } }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Server Error{% endblock %}
+
+{% block content %}
+<div class="card-panel text-center py-5 my-4">
+  <div class="display-4 fw-bold text-danger mb-2">500</div>
+  <h1 class="h4 fw-bold mb-2">Something Went Wrong</h1>
+  <p class="text-muted mb-4">An unexpected error occurred while processing your request. Please try again.</p>
+  <a href="{{ url_for('index') }}" class="btn btn-primary">Return to Dashboard</a>
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Well-being Recommendations{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="page-hero-badge">
+    <i data-lucide="heart-handshake" style="width:14px;height:14px;"></i>
+    <span>Supportive HR Practices</span>
+  </div>
+  <h1>Employee Well-being Recommendations</h1>
+  <p>
+    Practical, evidence-aligned workplace actions grounded in the project&rsquo;s EDA and
+    feature importance findings. All recommendations focus strictly on
+    <strong>supporting employees</strong> rather than punitive monitoring.
+  </p>
+</section>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6">
+    <div class="card-panel h-100">
+      <div class="d-flex align-items-start gap-3">
+        <span class="rec-number">1</span>
+        <div>
+          <h2 class="card-panel-title mb-2">Monitor Excessive Workload</h2>
+          <p class="text-secondary mb-2">
+            Track team-level <strong>Resource Allocation</strong> patterns to spot sustained
+            overload before exhaustion builds up. Rebalance tasks proactively and avoid
+            keeping employees at high allocation levels across consecutive cycles.
+          </p>
+          <span class="badge bg-light text-dark border">Data signal: r = +0.8563 with Burn Rate</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <div class="card-panel h-100">
+      <div class="d-flex align-items-start gap-3">
+        <span class="rec-number">2</span>
+        <div>
+          <h2 class="card-panel-title mb-2">Provide Access to Mental Health &amp; EAP Programs</h2>
+          <p class="text-secondary mb-2">
+            Offer confidential Employee Assistance Programs (EAP), counseling access, and
+            mental health resources. Equip managers to hold empathetic check-ins and reduce
+            stigma around seeking support early.
+          </p>
+          <span class="badge bg-light text-dark border">Top predictor: Mental Fatigue Score</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <div class="card-panel h-100">
+      <div class="d-flex align-items-start gap-3">
+        <span class="rec-number">3</span>
+        <div>
+          <h2 class="card-panel-title mb-2">Encourage Regular Breaks &amp; Manageable Schedules</h2>
+          <p class="text-secondary mb-2">
+            Promote realistic deadlines, meeting-free focus blocks, and regular paid time off.
+            Pay particular attention to senior designations (levels 3&ndash;5), where historical
+            average Burn Rate rises steadily from 0.545 to 0.857.
+          </p>
+          <span class="badge bg-light text-dark border">Data signal: r = +0.7376 with Designation</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <div class="card-panel h-100">
+      <div class="d-flex align-items-start gap-3">
+        <span class="rec-number">4</span>
+        <div>
+          <h2 class="card-panel-title mb-2">Improve Remote &amp; Hybrid Work Support</h2>
+          <p class="text-secondary mb-2">
+            Evaluate flexible hybrid options, ergonomic home-office stipends, and reliable
+            remote tooling. In the dataset, employees without a WFH setup averaged a
+            <strong>0.122 higher Burn Rate</strong> (0.5178 vs. 0.3960).
+          </p>
+          <span class="badge bg-light text-dark border">Data signal: WFH gap = 0.1218</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card-panel">
+      <div class="d-flex align-items-start gap-3">
+        <span class="rec-number">5</span>
+        <div>
+          <h2 class="card-panel-title mb-2">Conduct Confidential Employee Well-being Surveys</h2>
+          <p class="text-secondary mb-0">
+            Run periodic, anonymized pulse surveys to monitor aggregate fatigue, workload
+            fairness, and team morale over time. Pair survey trends with human-in-the-loop
+            action plans and transparent follow-up so employees see meaningful improvements.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="disclaimer-box">
+  <strong>Ethical Guideline:</strong> Any burnout analytics insight must only be used to
+  improve workplace support, recovery, and workload planning. It must never be used to
+  penalize, rank, discriminate against, or evaluate employees for termination or promotion.
+</div>
+{% endblock %}

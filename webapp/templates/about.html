@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}About Project{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="page-hero-badge">
+    <i data-lucide="info" style="width:14px;height:14px;"></i>
+    <span>TIRTC / VOIS Internship Project</span>
+  </div>
+  <h1>About the Project</h1>
+  <p>
+    <strong>Employee Burnout Analysis and Prediction</strong> applies end-to-end, leak-free
+    supervised machine learning regression to understand workforce wellness patterns and
+    estimate continuous employee Burn Rate on a 0.0&ndash;1.0 scale.
+  </p>
+  <div class="mt-3">
+    <a
+      href="{{ github_repo_url }}"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
+    >
+      <i data-lucide="github" style="width:16px;height:16px;"></i>
+      <span>View GitHub Repository</span>
+    </a>
+  </div>
+</section>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-6">
+    <div class="card-panel h-100">
+      <h2 class="card-panel-title mb-2">Background &amp; Problem Statement</h2>
+      <p class="text-secondary">
+        Employee burnout results from prolonged workplace stress, excessive workload, and
+        sustained fatigue. Using historical workforce wellness records, this project builds
+        a reproducible regression model to predict continuous <strong>Burn Rate</strong>
+        (<code>0.0</code> = low/no burnout, <code>1.0</code> = severe burnout) while clearly
+        distinguishing predictive association from direct causation.
+      </p>
+      <h3 class="h6 fw-semibold mt-3 mb-2">Objectives</h3>
+      <ul class="text-secondary small mb-0">
+        <li>Validate and clean 22,750 raw workforce records without target imputation.</li>
+        <li>Perform exploratory data analysis across demographic, role, and fatigue factors.</li>
+        <li>Compare baseline and ML regressors using leak-free 5-fold cross-validation.</li>
+        <li>Tune the best model and evaluate honestly on an untouched 20% test set.</li>
+        <li>Interpret predictors and deliver supportive, ethical HR recommendations.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="card-panel h-100">
+      <h2 class="card-panel-title mb-2">Dataset &amp; Preprocessing</h2>
+      <ul class="text-secondary small">
+        <li><strong>Source:</strong> <code>2.Dataset_Workforce Wellness Analytics.xlsx</code> (sheet: <code>in</code>)</li>
+        <li><strong>Raw shape:</strong> 22,750 rows &times; 9 columns</li>
+        <li><strong>Cleaned shape:</strong> 21,626 rows (1,124 rows missing target <code>Burn Rate</code> removed; 0 duplicates)</li>
+        <li><strong>Train / Test split:</strong> 80:20 (17,300 train / 4,326 test, <code>random_state=42</code>)</li>
+        <li><strong>Excluded identifier:</strong> <code>Employee ID</code></li>
+        <li><strong>Date feature engineering:</strong> Extracted <code>Join Month</code> (1&ndash;12) from <code>Date of Joining</code></li>
+        <li><strong>Leak-free Pipeline:</strong> <code>ColumnTransformer</code> fits median imputation on numeric features and most-frequent + One-Hot Encoding (<code>drop='first'</code>, <code>handle_unknown='ignore'</code>) on categorical features strictly inside training folds.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Models Compared -->
+<div class="card-panel mb-4">
+  <div class="card-panel-header">
+    <div>
+      <h2 class="card-panel-title">Models Compared (5-Fold Cross-Validation)</h2>
+      <p class="card-panel-subtitle">Selection criterion: lowest 5-fold CV MAE on the 17,300 training records</p>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table mb-3">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th class="text-end">CV MAE</th>
+          <th class="text-end">CV RMSE</th>
+          <th class="text-end">CV R&sup2;</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in cv_results %}
+          <tr {% if row['Model'] == 'Gradient Boosting' %}class="table-primary fw-semibold"{% endif %}>
+            <td>
+              {{ row['Model'] }}
+              {% if row['Model'] == 'Gradient Boosting' %}
+                <span class="badge bg-primary ms-1">Selected</span>
+              {% endif %}
+            </td>
+            <td class="text-end font-monospace">{{ "%.5f"|format(row['CV MAE']) }}</td>
+            <td class="text-end font-monospace">{{ "%.5f"|format(row['CV RMSE']) }}</td>
+            <td class="text-end font-monospace">{{ "%.5f"|format(row['CV R2']) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="p-3 rounded-3 bg-light border small text-secondary">
+    <strong>Final Tuned Model Evaluation (Untouched 20% Test Set, 4,326 records):</strong>
+    Gradient Boosting Regressor (<code>n_estimators=200</code>, <code>learning_rate=0.05</code>,
+    <code>max_depth=5</code>, <code>subsample=0.9</code>, <code>min_samples_split=5</code>,
+    <code>min_samples_leaf=5</code>) &mdash;
+    <strong>MAE: {{ "%.5f"|format(summary.get('test_metrics', {}).get('MAE', 0.04699)) }}</strong>,
+    <strong>RMSE: {{ "%.5f"|format(summary.get('test_metrics', {}).get('RMSE', 0.05998)) }}</strong>,
+    <strong>R&sup2;: {{ "%.5f"|format(summary.get('test_metrics', {}).get('R2', 0.90554)) }}</strong>.
+  </div>
+</div>
+
+<!-- Limitations & Ethics -->
+<div class="row g-3">
+  <div class="col-12 col-md-6">
+    <div class="card-panel h-100">
+      <h2 class="card-panel-title mb-2">Limitations</h2>
+      <ul class="text-secondary small mb-0">
+        <li>All <code>Date of Joining</code> values come from a single year (2008), so longitudinal trends are unavailable.</li>
+        <li>Unobserved factors (manager style, team culture, shift length, compensation, personal stressors) are not captured.</li>
+        <li><code>Mental Fatigue Score</code> is self-reported and may contain subjective noise.</li>
+        <li>Feature importance shows predictive association, not causal impact of interventions.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <div class="card-panel h-100">
+      <h2 class="card-panel-title mb-2">Ethical Considerations</h2>
+      <ul class="text-secondary small mb-0">
+        <li>Predictions must only be used to <strong>support employees</strong>, never to punish, rank, discriminate, or terminate.</li>
+        <li>Outputs are indicative ML estimates, not medical diagnoses or mental health assessments.</li>
+        <li>Prediction history avoids storing names, employee IDs, or personally identifying information.</li>
+        <li>Prioritize aggregate team insights and human-in-the-loop oversight.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

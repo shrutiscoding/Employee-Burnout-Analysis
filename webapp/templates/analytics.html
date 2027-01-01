@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="page-hero-badge">
+    <i data-lucide="bar-chart-3" style="width:14px;height:14px;"></i>
+    <span>Exploratory Data Analysis</span>
+  </div>
+  <h1>Workforce Wellness Analytics</h1>
+  <p>
+    Visual insights generated directly from the cleaned dataset
+    (<strong>{{ "{:,}".format(aggregates.get('cleaned_rows', 21626)) }} records</strong>,
+    mean Burn Rate <strong>{{ "%.4f"|format(aggregates.get('burn_rate_mean', 0.4520)) }}</strong>,
+    median <strong>{{ "%.4f"|format(aggregates.get('burn_rate_median', 0.4500)) }}</strong>).
+    All values come strictly from the actual project dataset and saved EDA outputs.
+  </p>
+</section>
+
+<!-- Interactive Chart.js Summary Charts -->
+{% if aggregates %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-6">
+    <div class="card-panel h-100">
+      <div class="card-panel-header">
+        <div>
+          <h2 class="card-panel-title">Burn Rate Distribution</h2>
+          <p class="card-panel-subtitle">Count of employees across 0.1 Burn Rate intervals</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="histChart"></canvas>
+      </div>
+      <p class="small text-muted mt-3 mb-0">
+        Burn Rate is approximately symmetric around 0.45, spanning the full 0.0&ndash;1.0 scale.
+      </p>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="card-panel h-100">
+      <div class="card-panel-header">
+        <div>
+          <h2 class="card-panel-title">Mean Burn Rate by Resource Allocation</h2>
+          <p class="card-panel-subtitle">Average Burn Rate across workload levels 1&ndash;10</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="allocationChart"></canvas>
+      </div>
+      <p class="small text-muted mt-3 mb-0">
+        Average Burn Rate climbs steadily from 0.1376 at allocation 1 to 0.9042 at allocation 10 (r = +0.8563).
+      </p>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="card-panel h-100">
+      <h2 class="card-panel-title mb-1">By Gender</h2>
+      <p class="card-panel-subtitle mb-3">Mean Burn Rate comparison</p>
+      <div class="chart-box" style="height:220px;">
+        <canvas id="genderChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="card-panel h-100">
+      <h2 class="card-panel-title mb-1">By Company Type</h2>
+      <p class="card-panel-subtitle mb-3">Mean Burn Rate comparison</p>
+      <div class="chart-box" style="height:220px;">
+        <canvas id="companyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="card-panel h-100">
+      <h2 class="card-panel-title mb-1">By WFH Setup</h2>
+      <p class="card-panel-subtitle mb-3">Mean Burn Rate comparison</p>
+      <div class="chart-box" style="height:220px;">
+        <canvas id="wfhChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Original Saved EDA Visualizations -->
+<h2 class="h5 fw-bold mb-3">Original Project EDA Visualizations</h2>
+<div class="row g-3">
+  {% for chart in eda_charts %}
+    <div class="col-12 col-lg-6">
+      <div class="card-panel h-100">
+        <h3 class="card-panel-title mb-2">{{ chart.title }}</h3>
+        <div class="eda-image-frame mb-3">
+          <img
+            src="{{ url_for('serve_output_image', folder=chart.folder, filename=chart.filename) }}"
+            alt="{{ chart.title }}"
+            loading="lazy"
+          />
+        </div>
+        <p class="small text-secondary mb-0">{{ chart.description }}</p>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if aggregates %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const agg = {{ aggregates | tojson }};
+    if (!window.Chart) return;
+
+    const makeBar = (id, labels, values, color, yMax = null) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      new Chart(el, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: color,
+            borderRadius: 6,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ...(yMax !== null ? { max: yMax } : {}),
+              grid: { color: "#e2e8f0" }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    };
+
+    makeBar("histChart", agg.histogram.labels, agg.histogram.counts, "#2563eb");
+    makeBar("allocationChart", agg.by_resource_allocation.labels, agg.by_resource_allocation.values, "#0f766e", 1.0);
+    makeBar("genderChart", agg.by_gender.labels, agg.by_gender.values, ["#3b82f6", "#64748b"], 0.7);
+    makeBar("companyChart", agg.by_company_type.labels, agg.by_company_type.values, ["#6366f1", "#94a3b8"], 0.7);
+    makeBar("wfhChart", agg.by_wfh.labels, agg.by_wfh.values, ["#ef4444", "#10b981"], 0.7);
+  });
+</script>
+{% endif %}
+{% endblock %}

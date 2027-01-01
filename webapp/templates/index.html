@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="page-hero-badge">
+    <i data-lucide="shield-check" style="width:14px;height:14px;"></i>
+    <span>Validated Regression Pipeline</span>
+  </div>
+  <h1>{{ app_name }}</h1>
+  <p>
+    An end-to-end workforce wellness analytics dashboard powered by a leak-free
+    <strong>{{ summary.get('best_model_name', 'Gradient Boosting') }} Regressor</strong>
+    pipeline trained on historical employee work-setup, workload, and fatigue data
+    to estimate continuous Burn Rate (0.0&ndash;1.0) and guide supportive HR interventions.
+  </p>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <a href="{{ url_for('predict') }}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+      <i data-lucide="sparkles" style="width:16px;height:16px;"></i>
+      <span>Predict Burn Rate</span>
+    </a>
+    <a href="{{ url_for('analytics') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+      <i data-lucide="bar-chart-3" style="width:16px;height:16px;"></i>
+      <span>Explore Analytics</span>
+    </a>
+    <a href="{{ url_for('feature_importance') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+      <i data-lucide="sliders-horizontal" style="width:16px;height:16px;"></i>
+      <span>Feature Importance</span>
+    </a>
+  </div>
+</section>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-label">Total Records</span>
+        <span class="kpi-icon"><i data-lucide="database"></i></span>
+      </div>
+      <div class="kpi-value">{{ "{:,}".format(summary.get('raw_rows', 22750)) }}</div>
+      <div class="kpi-meta">
+        {{ "{:,}".format(summary.get('cleaned_rows', 21626)) }} cleaned &middot;
+        {{ "{:,}".format(summary.get('dropped_missing_target', 1124)) }} missing target dropped
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-label">Analyzed Features</span>
+        <span class="kpi-icon"><i data-lucide="layers"></i></span>
+      </div>
+      <div class="kpi-value">{{ summary.get('features', [])|length }}</div>
+      <div class="kpi-meta">4 numeric &middot; 3 categorical (one-hot encoded)</div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-label">Selected Model</span>
+        <span class="kpi-icon"><i data-lucide="cpu"></i></span>
+      </div>
+      <div class="kpi-value" style="font-size:1.35rem;">Gradient Boosting</div>
+      <div class="kpi-meta">Tuned via RandomizedSearchCV (5-fold CV)</div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-header">
+        <span class="kpi-label">Test R&sup2; Score</span>
+        <span class="kpi-icon"><i data-lucide="trending-up"></i></span>
+      </div>
+      <div class="kpi-value">{{ "%.5f"|format(summary.get('test_metrics', {}).get('R2', 0.90554)) }}</div>
+      <div class="kpi-meta">Untouched 20% test set ({{ "{:,}".format(summary.get('test_rows', 4326)) }} rows)</div>
+    </div>
+  </div>
+</div>
+
+<!-- Test Metrics + Model Comparison -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-5">
+    <div class="card-panel h-100">
+      <div class="card-panel-header">
+        <div>
+          <h2 class="card-panel-title">Final Test Set Evaluation</h2>
+          <p class="card-panel-subtitle">Tuned Gradient Boosting Regressor on unseen records</p>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table mb-3">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th class="text-end">Value</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="fw-semibold">MAE</td>
+              <td class="text-end fw-bold">{{ "%.5f"|format(summary.get('test_metrics', {}).get('MAE', 0.04699)) }}</td>
+              <td class="text-muted small">Avg absolute error (0&ndash;1 scale)</td>
+            </tr>
+            <tr>
+              <td class="fw-semibold">RMSE</td>
+              <td class="text-end fw-bold">{{ "%.5f"|format(summary.get('test_metrics', {}).get('RMSE', 0.05998)) }}</td>
+              <td class="text-muted small">Penalizes larger prediction errors</td>
+            </tr>
+            <tr>
+              <td class="fw-semibold">R&sup2;</td>
+              <td class="text-end fw-bold">{{ "%.5f"|format(summary.get('test_metrics', {}).get('R2', 0.90554)) }}</td>
+              <td class="text-muted small">Variance explained on test set</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="p-3 rounded-3 bg-light border">
+        <div class="small fw-semibold text-uppercase text-muted mb-2">Pipeline Configuration</div>
+        <div class="small text-secondary">
+          <div><strong>Pipeline:</strong> {{ model_meta.pipeline_type or 'Pipeline' }} &rarr; {{ model_meta.estimator_type or 'GradientBoostingRegressor' }}</div>
+          <div><strong>CV Records:</strong> {{ "{:,}".format(summary.get('train_rows', 17300)) }} training records (5-fold KFold)</div>
+          <div><strong>Anonymous Predictions Logged:</strong> {{ history_summary.total }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card-panel h-100">
+      <div class="card-panel-header">
+        <div>
+          <h2 class="card-panel-title">5-Fold Cross-Validation Model Comparison (MAE)</h2>
+          <p class="card-panel-subtitle">Lower MAE indicates better average predictive accuracy</p>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="cvComparisonChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Features Preview + Quick Links -->
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <div class="card-panel h-100">
+      <div class="card-panel-header">
+        <div>
+          <h2 class="card-panel-title">Top 5 Predictive Features (Permutation Importance)</h2>
+          <p class="card-panel-subtitle">Mean increase in test MAE when each feature is shuffled</p>
+        </div>
+        <a href="{{ url_for('feature_importance') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Feature</th>
+              <th class="text-end">Mean &Delta; MAE</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in top_features %}
+            <tr>
+              <td><span class="badge bg-light text-dark border">#{{ item.rank }}</span></td>
+              <td class="fw-medium">{{ item.feature }}</td>
+              <td class="text-end font-monospace">{{ "%.5f"|format(item.mean_importance) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="card-panel h-100">
+      <div class="card-panel-header">
+        <div>
+          <h2 class="card-panel-title">Quick Navigation</h2>
+          <p class="card-panel-subtitle">Explore every module of the system</p>
+        </div>
+      </div>
+      <div class="list-group list-group-flush">
+        <a href="{{ url_for('predict') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+          <span><strong>Predict Burn Rate</strong><br><small class="text-muted">Estimate burnout risk with validated inputs</small></span>
+          <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+        </a>
+        <a href="{{ url_for('analytics') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+          <span><strong>Analytics Dashboard</strong><br><small class="text-muted">EDA plots and dataset comparisons</small></span>
+          <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+        </a>
+        <a href="{{ url_for('recommendations') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+          <span><strong>Well-being Recommendations</strong><br><small class="text-muted">Supportive, non-punitive HR actions</small></span>
+          <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+        </a>
+        <a href="{{ url_for('about') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+          <span><strong>About Project</strong><br><small class="text-muted">Methodology, limitations, and ethics</small></span>
+          <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const cvData = {{ cv_results | tojson }};
+    const canvas = document.getElementById("cvComparisonChart");
+    if (!canvas || !cvData.length || !window.Chart) return;
+
+    const labels = cvData.map(r => r["Model"]);
+    const maeValues = cvData.map(r => Number(r["CV MAE"]));
+    const colors = labels.map(name =>
+      name === "Gradient Boosting" ? "#2563eb" : "#94a3b8"
+    );
+
+    new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [{
+          label: "5-Fold CV MAE",
+          data: maeValues,
+          backgroundColor: colors,
+          borderRadius: 6,
+          maxBarThickness: 48
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => `MAE: ${ctx.parsed.y.toFixed(5)}`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: "Mean Absolute Error (Lower is Better)" },
+            grid: { color: "#e2e8f0" }
+          },
+          x: {
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}
