@@ -272,8 +272,7 @@ Measured on the untouched test set as the mean increase in **MAE** when each fea
 
 ## 19. Author / Student Information
 
-- **Student Name:** `[Your Name]`
+- **Student Name:** Shruti Chougale
 - **Internship Program:** TIRTC / VOIS
 - **Project Title:** Employee Burnout Analysis and Prediction
-- **GitHub Repository:** `[Add repository URL after upload]`
-- **Contact / LinkedIn:** `[Optional placeholder]`
+- **GitHub Repository:** (https://github.com/shrutiscoding/Employee-Burnout-Analysis.git)
